@@ -1,7 +1,7 @@
 """Compact summary of a .kicad_pcb — outline, nets, footprints, zones, tracks.
 
 Run under the Windows KiCad interpreter:
-    "$KICAD_PY" board_info.py board.kicad_pcb
+    kcpy board_info.py board.kicad_pcb
 """
 
 from __future__ import annotations

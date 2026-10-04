@@ -4,7 +4,7 @@ A scratch target for testing scripts and DRC. Real boards should come from a
 schematic so that they carry a netlist — see references/gotchas.md on why nets
 synthesised in a script do not reliably persist.
 
-    "$KICAD_PY" new_board.py test.kicad_pcb --width 50 --height 30
+    kcpy new_board.py test.kicad_pcb --width 50 --height 30
 """
 
 from __future__ import annotations

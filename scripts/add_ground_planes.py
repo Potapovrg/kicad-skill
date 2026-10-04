@@ -3,7 +3,7 @@
 Fails loudly if the net does not exist — an unnetted pour looks correct in
 exports but is electrically dead. See references/gotchas.md.
 
-    "$KICAD_PY" add_ground_planes.py board.kicad_pcb --net GND
+    kcpy add_ground_planes.py board.kicad_pcb --net GND
 """
 
 from __future__ import annotations

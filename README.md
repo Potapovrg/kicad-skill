@@ -1,8 +1,10 @@
 # kicad-pcb — a Claude Code skill for KiCad 10
 
-Design and iterate on KiCad boards **and schematics** by script, from WSL, driving a
-Windows KiCad 10 install. No bridge, no daemon, no MCP server — just the two binaries
-KiCad already ships.
+Design and iterate on KiCad boards **and schematics** by script, from WSL, using a
+native KiCad 10 install (a Windows KiCad 10 install works as a fallback). No bridge,
+no daemon, no MCP server: just `kicad-cli` and the `pcbnew` Python module that KiCad
+already ships. LCSC/JLCPCB parts are imported with `easyeda2kicad` and checked
+before use.
 
 The skill exists because two things about scripted KiCad work are non-obvious and
 expensive to rediscover:
@@ -16,16 +18,15 @@ expensive to rediscover:
 
 ## Install
 
-Skills live in `.claude/skills/`. Clone this repo directly into place:
+Install it user-level so every project sees it:
 
 ```bash
-mkdir -p ~/your-project/.claude/skills
-git clone git@github.com:Potapovrg/kicad-skill.git ~/your-project/.claude/skills/kicad-pcb
+git clone git@github.com:Potapovrg/kicad-skill.git ~/.claude/skills/kicad-pcb
+pip install --user easyeda2kicad          # needed only for lcsc_import.py
 ```
 
-Or put it in `~/.claude/skills/kicad-pcb` to make it available in every project.
-
-Then set the paths for your machine in `scripts/env.sh` and re-run the probes in
+A project-only install also works: `<project>/.claude/skills/kicad-pcb`. Then check the
+paths for your machine in `scripts/env.sh` and re-run the probes in
 `references/environment.md` if your KiCad version differs.
 
 ## Layout
@@ -41,6 +42,8 @@ Then set the paths for your machine in `scripts/env.sh` and re-run the probes in
 | `scripts/drc_summary.py` | Runs DRC, collapses the JSON into a short grouped report |
 | `scripts/add_ground_planes.py` | Filled F.Cu/B.Cu zones on a named net |
 | `scripts/new_board.py` | Blank board with a rectangular Edge.Cuts outline |
+| `scripts/lcsc_import.py` | LCSC parts → project `lib/`, format upgrade, lib-table registration, check |
+| `scripts/check_part.py` | Symbol ↔ footprint ↔ reference-pinout consistency check |
 | `scripts/geom.py` | Schematic geometry: placement transform, routing, junctions, body boxes |
 | `scripts/symlib.py` | Reads `.kicad_sym`: locate symbols, extract pin geometry |
 | `scripts/sexpr.py` | S-expression reader/writer for KiCad files |
@@ -87,9 +90,9 @@ byte-identical netlist and ERC still clean.
 
 ## Verified against
 
-KiCad **10.0.5** on Windows, driven from WSL2 (Ubuntu 22.04). KiCad 9.0 also present.
-Every path and command in `references/environment.md` was executed on that machine —
-re-probe before trusting them on yours.
+KiCad **10.0.5** native in WSL2 (Ubuntu 22.04 packages), and KiCad 10.0.5 on Windows
+driven from WSL as a fallback. Every path and command in `references/environment.md`
+was executed on that machine. Re-probe before trusting them on yours.
 
 The placement transform in `geom.py` is verified against KiCad's own demo schematics:
 208 fully-wired symbol instances covering all eight rotation/mirror combinations, every

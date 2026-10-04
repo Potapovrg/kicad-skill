@@ -1,17 +1,38 @@
 # Verified environment
 
-Probed 2026-07-28 on this machine. Re-verify if KiCad is upgraded.
+Native install probed **2026-10-04**. The Windows install was probed 2026-07-28.
+Re-verify after any KiCad upgrade.
 
 ## Host layout
 
-- WSL2, Ubuntu-22.04, kernel 5.15.167.4-microsoft-standard-WSL2
-- Windows drives mounted at `/mnt/c`, `/mnt/d`, `/mnt/e`
-- Windows user temp: `C:\Users\<you>\AppData\Local\Temp`
-- KiCad **10.0.5** at `/mnt/c/Program Files/KiCad/10.0/bin/`
-- KiCad **9.0** also installed at `/mnt/c/Program Files/KiCad/9.0/bin/`
-- No KiCad in WSL (`which kicad` → nothing)
+- WSL2, Ubuntu-22.04, kernel 5.15.167.4-microsoft-standard-WSL2, WSLg present (`DISPLAY=:0`)
+- **Native KiCad 10.0.5** from Ubuntu packages (`kicad`, `kicad-symbols`, `kicad-footprints`,
+  `kicad-packages3d`, `kicad-demos`, `libngspice-kicad`):
+  - `/usr/bin/kicad`, `/usr/bin/kicad-cli`
+  - `pcbnew` at `/usr/lib/python3/dist-packages/pcbnew.py`, for system Python 3.10.12
+  - libraries in `/usr/share/kicad/{symbols,footprints,3dmodels}` (224 symbol libraries)
+- Windows fallback: KiCad **10.0.5** at `/mnt/c/Program Files/KiCad/10.0/bin/`, and 9.0 alongside it
+- No standalone `ngspice` CLI. FreeCAD is not installed.
+- `easyeda2kicad` 1.0.1 at `~/.local/bin` (`pip install --user easyeda2kicad`)
 
-## Probe results
+## Probe results: native (2026-10-04)
+
+| Check | Result |
+|---|---|
+| `kicad-cli version` | `10.0.5` |
+| `python3 -c "import pcbnew"` | works, `GetBuildVersion()` → `10.0.5-10.0.5~ubuntu22.04.1` |
+| `new_board.py` → `board_info.py` → `drc_summary.py` | works |
+| `sch erc`, `sch export netlist`, `sch export pdf` on the StickHub demo | works, 0 ERC violations |
+| `pcb export gerbers` / `drill` / `pos --format csv` | works (21 Gerbers) |
+| `pcb render` (3D → PNG, 800×600) | works, about 7 s wall time |
+| `pcb export svg --mode-single -o <dir>/` | **silently writes nothing**; `-o` must be a file in single mode |
+| `easyeda2kicad --full --project-relative` → `sym upgrade` / `fp upgrade` → `check_part.py` | works for C8734, C2040, C25804 and C965799 |
+| stderr noise | `assert "m_choices.GetCount() > 0" failed in PROPERTY_ENUM()` is printed on every run; harmless |
+
+GUI launch via WSLg (`kicad project.kicad_pro`) was **not** exercised by the probe,
+because it opens a window on the user's desktop.
+
+## Probe results: Windows fallback (2026-07-28)
 
 | Check | Result |
 |---|---|
@@ -22,6 +43,8 @@ Probed 2026-07-28 on this machine. Re-verify if KiCad is upgraded.
 | stdio piping WSL → Windows process | works |
 | Windows binary reading/writing a WSL path | works, auto-translated to `\\wsl.localhost\Ubuntu-22.04\...` |
 | Full chain: script board → DRC → export Gerbers | works, produced 20+ `.gbr` |
+
+The rest of this file is about the **Windows fallback** only.
 
 ## Path translation
 
@@ -35,7 +58,11 @@ Relative paths therefore just work. Output messages come back with Windows
 backslashes (`Plotted to 'gerb\board-F_Cu.gbr'`) — cosmetic only, the files land in
 the WSL directory.
 
-## The IPC API gap
+## The IPC API gap (Windows GUI)
+
+With native KiCad this gap does not apply: a GUI running under WSLg exposes its socket
+inside WSL. Not yet verified. What follows concerns driving the *Windows* GUI.
+
 
 KiCad 9/10 expose an IPC API (protobuf over NNG) used by `kicad-python` / `kipy`
 for controlling a **running** GUI instance. It is not reachable from WSL:

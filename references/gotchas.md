@@ -129,3 +129,36 @@ that visually looks driven.
 Deriving UUIDs or `#PWR` reference designators from Python's `hash()` makes a
 "deterministic" generator emit a different file on every run. Use `hashlib` over
 stable inputs. Verify with `PYTHONHASHSEED=<n> ... && diff`.
+
+## `export svg --mode-single` with a directory writes nothing
+
+`kicad-cli pcb export svg --mode-single -o svg/ board.kicad_pcb` prints `Done.` and
+creates no file. In single mode `-o` must be a **file** (`-o top.svg`). In
+`--mode-multi`, `-o` is a directory and gets one SVG per layer. Omitting `--mode-*`
+gives single mode plus a deprecation warning: the default switches to multi in a later
+release.
+
+## Imported LCSC parts (easyeda2kicad)
+
+All observed on 2026-10-04 with easyeda2kicad 1.0.1:
+
+- **The 3D model path is absolute by default.** Without `--project-relative` the
+  footprint stores `/tmp/.../lcsc.3dshapes/X.wrl`, which breaks on any other machine
+  and in the release package. `--project-relative` writes `${KIPRJMOD}/lib/...`, but
+  only if the library sits at `<project>/lib/`. `lcsc_import.py` enforces this layout.
+- **The output folder must exist**, or the tool prints `[ERROR] Can't find the folder`
+  and exits 0. A wrapper must check stdout, not just the exit code.
+- **Old file formats.** Symbols come out as `(version 20211014)` and footprints in the
+  legacy `(module ...)` form. KiCad 10 loads them, but the first GUI save rewrites the
+  whole file, which buries real changes in the diff. Run `kicad-cli sym upgrade` /
+  `fp upgrade` once at import time.
+- **Exposed pads are numbered as an extra pin** (the RP2040 QFN-56 EP is pad and pin
+  57). That is consistent within the part, but it disagrees with KiCad stock symbols
+  that put the EP on a GND pin number. Never mix an EasyEDA symbol with a stock
+  footprint, or the reverse, without running `check_part.py`.
+- **Symbol and footprint agreeing is not the same as correct.** EasyEDA land patterns
+  are community-drawn. Compare pad size, pitch, EP size and pin-1 position against the
+  datasheet's recommended land pattern for every new fine-pitch, QFN, BGA or power
+  package. `check_part.py --pinout` compares only pin names.
+- **The Manufacturer field can contain Chinese text** (`Raspberry Pi(树莓派)`). This is
+  harmless for KiCad, but BOM scripts must write UTF-8.

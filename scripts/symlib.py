@@ -9,8 +9,10 @@ import os
 
 from sexpr import Sym, find_all, parse_all, val
 
-KICAD_SHARE = os.environ.get(
-    "KICAD_SYMBOL_DIR", "/mnt/c/Program Files/KiCad/10.0/share/kicad/symbols"
+_NATIVE_SYMBOLS = "/usr/share/kicad/symbols"
+_WINDOWS_SYMBOLS = "/mnt/c/Program Files/KiCad/10.0/share/kicad/symbols"
+KICAD_SHARE = os.environ.get("KICAD_SYMBOL_DIR") or (
+    _NATIVE_SYMBOLS if os.path.isdir(_NATIVE_SYMBOLS) else _WINDOWS_SYMBOLS
 )
 
 _LIB_CACHE = {}

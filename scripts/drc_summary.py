@@ -3,21 +3,26 @@
 kicad-cli exits 0 even when violations exist, so this parses the JSON and exits
 non-zero when there are errors — usable as a gate in an iterate loop.
 
-    "$KICAD_PY" drc_summary.py board.kicad_pcb
-    "$KICAD_PY" drc_summary.py board.kicad_pcb --strict   # warnings also fail
+    kcpy drc_summary.py board.kicad_pcb
+    kcpy drc_summary.py board.kicad_pcb --strict   # warnings also fail
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-DEFAULT_CLI = r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
+WINDOWS_CLI = "/mnt/c/Program Files/KiCad/10.0/bin/kicad-cli.exe"
+
+# $KICAD_CLI (set by env.sh) wins, then a native kicad-cli on PATH, then the Windows install.
+DEFAULT_CLI = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli") or WINDOWS_CLI
 
 
 def run_drc(board: Path, cli: str) -> dict:
@@ -57,7 +62,7 @@ def collect(data: dict) -> tuple[dict, dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", type=Path)
-    parser.add_argument("--cli", default=DEFAULT_CLI, help="path to kicad-cli.exe")
+    parser.add_argument("--cli", default=DEFAULT_CLI, help=f"path to kicad-cli (default: {DEFAULT_CLI})")
     parser.add_argument("--strict", action="store_true", help="treat warnings as failures")
     args = parser.parse_args()
 
