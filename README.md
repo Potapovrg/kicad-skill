@@ -29,9 +29,11 @@ directory your agent scans) — anything that reads `SKILL.md` and resolves `ref
 `scripts/` beside it. Then check the paths for your machine in `scripts/env.sh` and re-run the
 probes in `references/environment.md` if your KiCad version differs.
 
-Live editing additionally needs the **Konnect** MCP server registered with the agent and a KiCad
-editor holding the target board. Setup, the socket/TMPDIR trap and the toolset-loading dance are
-in `SKILL.md` under "Setup under an agent".
+Live editing additionally needs the **Konnect-EDA** MCP server (release binary from
+[Orchis-ai-LLC/Konnect-EDA](https://github.com/Orchis-ai-LLC/Konnect-EDA), x86_64 glibc 2.35+)
+registered with the agent, and a KiCad editor holding the target board. Setup, the socket/TMPDIR
+trap, toolset loading and the "which build is actually serving" check are in `SKILL.md` under
+"Setup under an agent".
 
 ## Layout
 
@@ -104,7 +106,7 @@ ERC still clean.
 ## Verified against
 
 KiCad **10.0.5** native in WSL2 (Ubuntu 22.04), and KiCad 10.0.5 on Windows driven from WSL as a
-fallback; Konnect 0.13.0 for the live path. Every path and command in `references/environment.md`
+fallback; Konnect-EDA 0.25.0 for the live path. Every path and command in `references/environment.md`
 was executed on that machine. Re-probe before trusting them on yours.
 
 The placement transform in `geom.py` is verified against KiCad's own demo schematics: 208

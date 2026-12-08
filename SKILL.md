@@ -516,15 +516,28 @@ What the server does not do for you:
   `ipc_address = "ipc:///tmp/kicad/api.sock"` in `~/.config/konnect/config.toml`, which also pins
   `kicad_cli` and `kicad_binary`. A socket file survives a crash, so a dead `api.sock` is normal:
   the server pings it and falls back instead of hanging.
-- **Two-step tool loading.** The server ships a ~22-tool starter kit and 21 toolsets on demand:
+- **Two-step tool loading.** The server exposes 237 tools across 21 on-demand toolsets; about two
+  dozen always stay visible. Load what the step needs —
   `load_toolset({"name": ["pcb_routing", "sch_components"]})`, then `get_active_toolsets()` /
-  `list_toolboxes()`; `unload_toolset()` when done, because a loaded toolset costs context.
-  Useful always-on tools: `get_installation_info`, `open_project`, `server_stats`,
-  `get_recent_calls`, `snapshot_project`, `list_design_rules`.
-- **Konnect is frozen.** Upstream (`mixelpixx/Konnect`) is archived and development moved to the
-  closed-source Konnect-EDA; v0.13.0 is the last open build, so do not wait for fixes. The
-  published Linux binaries want glibc 2.39 — on an older distro build from source
-  (`cargo build --release -p konnect`, `protoc` 29 or newer).
+  `list_toolboxes()` — and `unload_toolset()` afterwards, because a loaded toolset costs context.
+  Always-on tools include `get_installation_info`, `load_toolset`, `open_project`, `server_stats`,
+  `get_recent_calls`, `snapshot_project`, `list_design_rules`, `rename_project`.
+- **Where it comes from.** Konnect grew out of `mixelpixx/KiCAD-MCP-Server` (open source, still
+  maintained) into `Orchis-ai-LLC/Konnect-EDA`: closed source, shipped as a binary. Releases are a
+  standalone tarball per platform plus a KiCad Plugin-and-Content-Manager zip that bundles the same
+  server. The Linux build needs x86_64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12), so no
+  build from source. It is free during the beta; from 1.0 every install needs a key, free for
+  personal, student and individual use, paid for businesses.
+- **Know which build is serving.** An MCP client keeps the process it started, so replacing the
+  binary changes nothing until the client restarts. `konnect --version` answers from disk;
+  `get_installation_info` answers from the running process — build, executable path, the config
+  file in use, and whether `kicad-cli` and the IPC socket were found. Compare the two before
+  debugging a tool that "still behaves old".
+- **Do not run `konnect init` where this skill is installed.** It writes Konnect's own agent
+  guidance — skills, agents and hooks under `~/.claude`, skills under `~/.agents/skills`, or
+  `--project <dir>` — including its own `kicad-pcb` skill bundle, which is a second, differently
+  written copy of these conventions. `konnect status` reports `out_of_sync` against such an install;
+  that is expected here and is not a fault to fix.
 
 ### KiCad 10 has no schematic IPC
 
@@ -532,9 +545,12 @@ The 10.0 branch's `schematic_commands.proto` defines **zero** commands; the sche
 schematic-editor plugins arrive in KiCad 11. Check your install in one shot:
 `strings /usr/bin/_eeschema.kiface | grep -c 'kiapi\.'` returns ~0 while `_pcbnew.kiface` carries
 real handlers, and with eeschema open `open_project` answers
-`kiapi.common.commands.GetOpenDocuments` with `AS_UNHANDLED`. Konnect's `sch_*` tools are
-file-level for the same reason. Every schematic change goes through the generator or the
-`.kicad_sch` text — do not promise live schematic editing.
+`kiapi.common.commands.GetOpenDocuments` with `AS_UNHANDLED`.
+
+Schematic editing is therefore file-level, in two forms: your generator emitting `.kicad_sch`, or
+Konnect's schematic tools, which since v0.14 write the `.kicad_sch` directly (atomic writes, no
+KiCad needed) — the bundled schematic viewer renders the file, not the editor. Neither is IPC: do
+not promise live schematic editing inside the KiCad window.
 
 ### The GUI is view-only
 
