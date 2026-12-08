@@ -76,7 +76,7 @@ for controlling a **running** GUI instance. It is not reachable from WSL:
 
 **Workaround if it is ever needed:** run the IPC client (or an MCP server) as a
 *Windows* process launched over interop, so it is a native Windows process that can
-open the pipe, while Claude Code stays in WSL. stdio across the boundary is verified
+open the pipe, while the agent stays in WSL. stdio across the boundary is verified
 working, so an `.mcp.json` entry whose `command` is
 `/mnt/c/Program Files/KiCad/10.0/bin/python.exe` is viable.
 
@@ -86,26 +86,18 @@ rights on `C:\Program Files`).
 
 ## Network sandbox
 
-Claude Code's Bash sandbox filters outbound traffic through a proxy and denies by
-default. `~/.claude/settings.json` was updated to allow:
-
-```json
-"sandbox": { "network": { "allowedDomains": [
-  "github.com", "*.github.com", "*.githubusercontent.com",
-  "pypi.org", "files.pythonhosted.org"
-]}}
-```
-
-This was **not** verified working — it likely needs a Claude Code restart, since the
-proxy starts with the session. Confirm with:
+Some agent sandboxes route shell traffic through a proxy and deny outbound by default. If `curl`
+fails while the GUI and `kicad-cli` work, check the sandbox's allowlist for `github.com`,
+`*.github.com`, `*.githubusercontent.com`, `pypi.org` and `files.pythonhosted.org`, then confirm
+the session was restarted after the change (the proxy starts with the session):
 
 ```bash
 curl -sS -o /dev/null -w "%{http_code} %{remote_ip}\n" https://github.com
 ```
 
-Expect `200 140.82.121.4`. A `200` from `8.6.112.6` means the allowlist did not take.
+Expect `200` from a GitHub address. A `200` from a proxy address means the request never left.
 
-Fallback that always works, since Windows processes bypass the sandbox entirely:
+Fallback that always works, since Windows processes bypass a WSL-side sandbox entirely:
 
 ```bash
 /mnt/c/Windows/System32/curl.exe -sSL <url>

@@ -1,4 +1,4 @@
-# Source me:  source .claude/skills/kicad-pcb/scripts/env.sh
+# Source me from the skill root:  source scripts/env.sh
 # Sets KICAD_CLI / KICAD_PY / KICAD_SYMBOL_DIR / KICAD_FOOTPRINT_DIR and defines `kcpy`.
 # Prefers a native Linux KiCad on PATH; falls back to the Windows install if absent.
 
