@@ -501,9 +501,8 @@ geometry is the board outline or a cutout the footprint carries itself.
 ## Setup under an agent
 
 Konnect is the transport: it speaks KiCad's IPC API to a running editor. The tool names in this
-document are the server's own — the host adds a prefix (`mcp_konnect_*` under Hermes,
-`mcp__konnect__*` under clients that name mcp tools by server), so check the tool list instead of
-guessing the prefix.
+document are the server's own — the host adds a prefix (`mcp__konnect__*` in Hermes and several
+other clients, `mcp_konnect_*` in others), so check the tool list instead of guessing the prefix.
 
 What the server does not do for you:
 
